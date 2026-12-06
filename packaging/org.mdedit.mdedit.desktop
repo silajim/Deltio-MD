@@ -1,0 +1,9 @@
+[Desktop Entry]
+Name=Deltio MD
+Comment=Edit Markdown in a live formatted view
+Exec=deltio-md %f
+Icon=org.mdedit.mdedit
+Terminal=false
+Type=Application
+Categories=Office;TextEditor;
+MimeType=text/markdown;text/plain;

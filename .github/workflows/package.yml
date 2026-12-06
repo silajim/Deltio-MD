@@ -1,0 +1,119 @@
+name: Build release packages
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  desktop:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-2022
+            package: windows-installer
+            qt_arch: win64_msvc2022_64
+          - os: macos-15
+            package: macos-dmg
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+          submodules: recursive
+      - uses: jurplel/install-qt-action@v4
+        with:
+          version: '6.12.1'
+          arch: ${{ matrix.qt_arch }}
+          # aqtinstall 3.3.0 cannot read the Qt 6.11+ Windows repository layout.
+          aqtsource: ${{ runner.os == 'Windows' && 'git+https://github.com/miurahr/aqtinstall.git@076e1659807d0b362a3ed684d54c2e9c775eb9c7' || '' }}
+      - if: runner.os == 'Windows'
+        name: Find NSIS
+        shell: pwsh
+        run: |
+          $nsis = Join-Path ${env:ProgramFiles(x86)} 'NSIS'
+          if (!(Test-Path (Join-Path $nsis 'makensis.exe'))) {
+            choco install nsis --yes --no-progress
+            if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          }
+          $nsis >> $env:GITHUB_PATH
+      - name: Configure
+        run: cmake -S . -B ../deltio-md-build -DCMAKE_BUILD_TYPE=Release -DMDEDIT_BUNDLE_HIGHLIGHTER=ON
+      - name: Build and test
+        run: |
+          cmake --build ../deltio-md-build --config Release --parallel 4
+          ctest --test-dir ../deltio-md-build -C Release --output-on-failure
+      - name: Package
+        run: cpack --config ../deltio-md-build/CPackConfig.cmake -C Release -B ../deltio-md-artifacts
+      - if: runner.os == 'macOS'
+        name: Verify the disk image
+        run: hdiutil verify ../deltio-md-artifacts/*.dmg
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.package }}
+          path: |
+            ../deltio-md-artifacts/*.exe
+            ../deltio-md-artifacts/*.dmg
+          if-no-files-found: error
+
+  appimage:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+          submodules: recursive
+      - uses: jurplel/install-qt-action@v4
+        with:
+          version: '6.12.1'
+      - name: Install Linux packaging tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y file desktop-file-utils libcups2 libegl1-mesa-dev libxcb-cursor0 libxcb-icccm4 libxcb-image0 libxcb-keysyms1 libxcb-render-util0 libxcb-shape0 libxcb-xinerama0 libxkbcommon-x11-0
+          mkdir -p "$RUNNER_TEMP/linuxdeploy"
+          curl --fail --location --retry 3 https://github.com/linuxdeploy/linuxdeploy/releases/download/continuous/linuxdeploy-x86_64.AppImage -o "$RUNNER_TEMP/linuxdeploy/linuxdeploy-x86_64.AppImage"
+          curl --fail --location --retry 3 https://github.com/linuxdeploy/linuxdeploy-plugin-qt/releases/download/continuous/linuxdeploy-plugin-qt-x86_64.AppImage -o "$RUNNER_TEMP/linuxdeploy/linuxdeploy-plugin-qt-x86_64.AppImage"
+          chmod +x "$RUNNER_TEMP/linuxdeploy/"*.AppImage
+          echo "$RUNNER_TEMP/linuxdeploy" >> "$GITHUB_PATH"
+      - name: Build and test
+        run: |
+          cmake -S . -B ../deltio-md-build -DCMAKE_BUILD_TYPE=Release -DMDEDIT_BUNDLE_HIGHLIGHTER=ON
+          cmake --build ../deltio-md-build --parallel 4
+          ctest --test-dir ../deltio-md-build --output-on-failure
+      - name: Build and smoke-test AppImage
+        run: |
+          bash packaging/appimage.sh ../deltio-md-build ../deltio-md-artifacts
+          APPIMAGE_EXTRACT_AND_RUN=1 QT_QPA_PLATFORM=offscreen QT_QUICK_BACKEND=software ../deltio-md-artifacts/*.AppImage --smoke-test "$PWD/testdata/m4-demo.md"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux-appimage
+          path: ../deltio-md-artifacts/*.AppImage
+          if-no-files-found: error
+
+  flatpak:
+    runs-on: ubuntu-24.04
+    container:
+      image: ghcr.io/flathub-infra/flatpak-github-actions:kde-6.10
+      options: --privileged
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+          submodules: recursive
+      - uses: flatpak/flatpak-github-actions/flatpak-builder@v6
+        with:
+          manifest-path: packaging/org.mdedit.mdedit.yml
+          bundle: deltio-md.flatpak
+          build-dir: ../deltio-md-flatpak-build
+          repo-dir: ../deltio-md-flatpak-repo
+          state-dir: ../deltio-md-flatpak-state
+          upload-artifact: false
+      - name: Move the Flatpak bundle out of the checkout
+        run: mv -- deltio-md.flatpak ../deltio-md.flatpak
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux-flatpak
+          path: ../deltio-md.flatpak
+          if-no-files-found: error

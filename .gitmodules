@@ -1,0 +1,12 @@
+[submodule "deps/cmark-gfm"]
+	path = deps/cmark-gfm
+	url = https://github.com/github/cmark-gfm.git
+[submodule "deps/commonmark-spec"]
+	path = deps/commonmark-spec
+	url = https://github.com/commonmark/commonmark-spec.git
+[submodule "deps/ecm"]
+	path = deps/ecm
+	url = https://github.com/KDE/extra-cmake-modules.git
+[submodule "deps/ksyntaxhighlighting"]
+	path = deps/ksyntaxhighlighting
+	url = https://github.com/KDE/syntax-highlighting.git

@@ -1,0 +1,13 @@
+# Third-party software
+
+Deltio MD's own code is available under the MIT license. The separate licenses in
+this directory apply to the following dependencies.
+
+- Qt @Qt6_VERSION@ is dynamically linked and is used under the GNU LGPL v3.
+  The Qt libraries can be replaced with compatible builds. The Qt project
+  publishes the source of this version at
+  [download.qt.io](https://download.qt.io/archive/qt/6.@MDEDIT_QT_MINOR@/@Qt6_VERSION@/single/).
+- cmark-gfm is included under its BSD-style license. See `cmark-gfm.txt`.
+- KDE Syntax Highlighting includes code under MIT and syntax definitions and
+  other data under their respective licenses. See `ksyntaxhighlighting/` for the
+  bundled license texts.

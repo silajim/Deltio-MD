@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>org.mdedit.mdedit</id>
+  <metadata_license>MIT</metadata_license>
+  <project_license>MIT</project_license>
+  <name>Deltio MD</name>
+  <summary>Local Markdown editor with live formatting</summary>
+  <developer id="org.mdedit"><name>Deltio MD contributors</name></developer>
+  <description>
+    <p>Open and edit Markdown in a formatted view or switch to its source.
+    Work with task lists, code blocks, images and tables, and export pages to PDF.</p>
+  </description>
+  <launchable type="desktop-id">org.mdedit.mdedit.desktop</launchable>
+  <provides><mediatype>text/markdown</mediatype></provides>
+  <content_rating type="oars-1.1"/>
+</component>
