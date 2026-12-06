@@ -1,6 +1,7 @@
 name: Build and test
 
-on: [push, pull_request]
+on:
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -37,3 +38,7 @@ jobs:
         run: cmake --build ../deltio-md-build --config Release --parallel
       - name: Test
         run: ctest --test-dir ../deltio-md-build -C Release --output-on-failure
+
+  package:
+    needs: build
+    uses: ./.github/workflows/package.yml
