@@ -52,16 +52,16 @@ jobs:
           cmake --build ../deltio-md-build --config Release --parallel 4
           ctest --test-dir ../deltio-md-build -C Release --output-on-failure
       - name: Package
-        run: cpack --config ../deltio-md-build/CPackConfig.cmake -C Release -B ../deltio-md-artifacts
+        run: cpack --config ../deltio-md-build/CPackConfig.cmake -C Release -B deltio-md-artifacts
       - if: runner.os == 'macOS'
         name: Verify the disk image
-        run: hdiutil verify ../deltio-md-artifacts/*.dmg
+        run: hdiutil verify deltio-md-artifacts/*.dmg
       - uses: actions/upload-artifact@v4
         with:
           name: ${{ matrix.package }}
           path: |
-            ../deltio-md-artifacts/*.exe
-            ../deltio-md-artifacts/*.dmg
+            deltio-md-artifacts/*.exe
+            deltio-md-artifacts/*.dmg
           if-no-files-found: error
 
   appimage:
@@ -90,12 +90,12 @@ jobs:
           ctest --test-dir ../deltio-md-build --output-on-failure
       - name: Build and smoke-test AppImage
         run: |
-          bash packaging/appimage.sh ../deltio-md-build ../deltio-md-artifacts
-          APPIMAGE_EXTRACT_AND_RUN=1 QT_QPA_PLATFORM=offscreen QT_QUICK_BACKEND=software ../deltio-md-artifacts/*.AppImage --smoke-test "$PWD/testdata/m4-demo.md"
+          bash packaging/appimage.sh ../deltio-md-build deltio-md-artifacts
+          APPIMAGE_EXTRACT_AND_RUN=1 QT_QPA_PLATFORM=offscreen QT_QUICK_BACKEND=software deltio-md-artifacts/*.AppImage --smoke-test "$PWD/testdata/m4-demo.md"
       - uses: actions/upload-artifact@v4
         with:
           name: linux-appimage
-          path: ../deltio-md-artifacts/*.AppImage
+          path: deltio-md-artifacts/*.AppImage
           if-no-files-found: error
 
   flatpak:
@@ -108,18 +108,19 @@ jobs:
         with:
           persist-credentials: false
           submodules: recursive
+      - name: Resolve Flatpak cache directory
+        id: cache-dir
+        run: echo "path=$(dirname "$PWD")/deltio-md-flatpak-state" >> "$GITHUB_OUTPUT"
       - uses: flatpak/flatpak-github-actions/flatpak-builder@v6
         with:
           manifest-path: packaging/org.mdedit.mdedit.yml
           bundle: deltio-md.flatpak
           build-dir: ../deltio-md-flatpak-build
           repo-dir: ../deltio-md-flatpak-repo
-          state-dir: ../deltio-md-flatpak-state
+          state-dir: ${{ steps.cache-dir.outputs.path }}
           upload-artifact: false
-      - name: Move the Flatpak bundle out of the checkout
-        run: mv -- deltio-md.flatpak ../deltio-md.flatpak
       - uses: actions/upload-artifact@v4
         with:
           name: linux-flatpak
-          path: ../deltio-md.flatpak
+          path: deltio-md.flatpak
           if-no-files-found: error
