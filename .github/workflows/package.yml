@@ -39,8 +39,13 @@ jobs:
             if ($LASTEXITCODE) { exit $LASTEXITCODE }
           }
           $nsis >> $env:GITHUB_PATH
+      - name: Set up x64 MSVC for Ninja
+        if: runner.os == 'Windows'
+        uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: x64
       - name: Configure
-        run: cmake -S . -B ../deltio-md-build -DCMAKE_BUILD_TYPE=Release -DMDEDIT_BUNDLE_HIGHLIGHTER=ON
+        run: cmake ${{ runner.os == 'Windows' && '-G Ninja' || '' }} -S . -B ../deltio-md-build -DCMAKE_BUILD_TYPE=Release -DMDEDIT_BUNDLE_HIGHLIGHTER=ON
       - name: Build and test
         run: |
           cmake --build ../deltio-md-build --config Release --parallel 4

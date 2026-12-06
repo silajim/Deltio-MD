@@ -26,8 +26,13 @@ jobs:
           arch: ${{ matrix.qt_arch }}
           # aqtinstall 3.3.0 cannot read the Qt 6.11+ Windows repository layout.
           aqtsource: ${{ runner.os == 'Windows' && 'git+https://github.com/miurahr/aqtinstall.git@076e1659807d0b362a3ed684d54c2e9c775eb9c7' || '' }}
+      - name: Set up x64 MSVC for Ninja
+        if: runner.os == 'Windows'
+        uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: x64
       - name: Configure
-        run: cmake -S . -B ../deltio-md-build -DCMAKE_BUILD_TYPE=Release
+        run: cmake ${{ runner.os == 'Windows' && '-G Ninja' || '' }} -S . -B ../deltio-md-build -DCMAKE_BUILD_TYPE=Release
       - name: Build
         run: cmake --build ../deltio-md-build --config Release --parallel
       - name: Test
